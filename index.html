@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Put Me in the Crowd! — World Cup 2026</title>
+<style>
+  :root{
+    --pitch-green:#0ea86c;
+    --sun-yellow:#ffd23f;
+    --hot-pink:#ff3f8e;
+    --sky-blue:#2fb6ff;
+    --ink:#101225;
+    --card-bg:#ffffff;
+    --card-radius:28px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 15% 20%, rgba(255,210,63,.55), transparent 40%),
+      radial-gradient(circle at 85% 15%, rgba(47,182,255,.5), transparent 45%),
+      radial-gradient(circle at 50% 100%, rgba(255,63,142,.45), transparent 50%),
+      linear-gradient(160deg,#101225 0%, #1c1f4a 55%, #0ea86c 140%);
+    background-attachment:fixed;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:24px 16px 60px;
+    overflow-x:hidden;
+  }
+
+  /* floating confetti dots in the background, purely decorative */
+  .bg-confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;}
+  .bg-confetti span{
+    position:absolute; top:-40px; border-radius:3px; opacity:.85;
+    animation: fall linear infinite;
+  }
+  @keyframes fall{
+    to{ transform:translateY(115vh) rotate(360deg); }
+  }
+
+  .app{
+    position:relative;
+    z-index:1;
+    width:100%;
+    max-width:460px;
+  }
+
+  .brand{
+    text-align:center;
+    color:#fff;
+    margin-bottom:18px;
+  }
+  .brand .title{
+    font-size:26px;
+    font-weight:900;
+    letter-spacing:-0.02em;
+    text-shadow:0 3px 0 rgba(0,0,0,.2);
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .brand .subtitle{
+    font-size:14px;
+    opacity:.85;
+    margin-top:4px;
+    font-weight:600;
+  }
+
+  .card{
+    background:var(--card-bg);
+    border-radius:var(--card-radius);
+    box-shadow:0 20px 50px rgba(0,0,0,.35);
+    padding:26px 22px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:8px;
+    background:linear-gradient(90deg,var(--hot-pink),var(--sun-yellow),var(--sky-blue),var(--pitch-green));
+  }
+
+  .steps{
+    display:flex; justify-content:center; gap:8px; margin-bottom:18px;
+  }
+  .steps .dot{
+    width:9px;height:9px;border-radius:50%;
+    background:#e3e3ee;
+    transition:background .25s, transform .25s;
+  }
+  .steps .dot.active{
+    background:var(--hot-pink);
+    transform:scale(1.25);
+  }
+  .steps .dot.done{ background:var(--pitch-green); }
+
+  .screen{ display:none; animation: pop .35s ease; }
+  .screen.active{ display:block; }
+  @keyframes pop{
+    from{opacity:0; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  h2.step-title{
+    margin:0 0 6px;
+    font-size:21px;
+    font-weight:900;
+  }
+  p.step-sub{
+    margin:0 0 18px;
+    font-size:14px;
+    color:#666a80;
+    font-weight:500;
+    line-height:1.4;
+  }
+
+  /* upload screen */
+  .dropzone{
+    border:3px dashed #d8d8ea;
+    border-radius:20px;
+    padding:28px 16px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .2s, background .2s;
+    background:#fafafd;
+  }
+  .dropzone:hover, .dropzone.dragover{
+    border-color:var(--hot-pink);
+    background:#fff0f6;
+  }
+  .dropzone .emoji{ font-size:42px; display:block; margin-bottom:8px;}
+  .dropzone .cta-text{ font-weight:800; font-size:15px; }
+  .dropzone .hint{ font-size:12px; color:#8b8fa3; margin-top:4px;}
+  input[type=file]{ display:none; }
+
+  .preview-wrap{
+    display:none;
+    text-align:center;
+    margin-top:16px;
+  }
+  .preview-wrap.show{ display:block; }
+  .preview-wrap img{
+    max-width:100%;
+    max-height:280px;
+    border-radius:18px;
+    box-shadow:0 8px 24px rgba(0,0,0,.18);
+  }
+  .swap-photo{
+    margin-top:10px;
+    font-size:13px;
+    font-weight:700;
+    color:var(--sky-blue);
+    background:none;
+    border:none;
+    cursor:pointer;
+    text-decoration:underline;
+  }
+
+  /* picker screen */
+  .field{ margin-bottom:16px; }
+  .field label{
+    display:block;
+    font-size:12px;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:#8b8fa3;
+    margin-bottom:6px;
+  }
+  select{
+    width:100%;
+    padding:14px 16px;
+    font-size:15px;
+    font-weight:700;
+    border-radius:14px;
+    border:2px solid #ececf4;
+    background:#fafafd url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><path d='M1 1l6 6 6-6' stroke='%23101225' stroke-width='2' fill='none' fill-rule='evenodd'/></svg>") no-repeat right 16px center;
+    -webkit-appearance:none; appearance:none;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  select:focus{ outline:none; border-color:var(--hot-pink); }
+
+  .mini-preview{
+    display:flex; align-items:center; gap:10px;
+    margin-top:14px; padding:10px 12px;
+    background:#fafafd; border-radius:14px; border:2px solid #ececf4;
+  }
+  .mini-preview img{ width:44px;height:44px;border-radius:10px;object-fit:cover; }
+  .mini-preview .txt{ font-size:12px; color:#666a80; font-weight:600; line-height:1.4;}
+  .mini-preview b{ color:var(--ink); }
+
+  /* buttons */
+  .btn{
+    width:100%;
+    padding:16px;
+    border-radius:16px;
+    border:none;
+    font-size:16px;
+    font-weight:900;
+    cursor:pointer;
+    transition:transform .12s, box-shadow .12s, opacity .2s;
+  }
+  .btn:active{ transform:scale(.97); }
+  .btn-primary{
+    background:linear-gradient(90deg,var(--hot-pink),#ff6f3f);
+    color:#fff;
+    box-shadow:0 10px 24px rgba(255,63,142,.4);
+  }
+  .btn-primary:disabled{ opacity:.45; cursor:not-allowed; box-shadow:none; }
+  .btn-secondary{
+    background:#fff;
+    color:var(--ink);
+    border:2px solid #ececf4;
+    margin-top:10px;
+  }
+  .btn-row{ display:flex; gap:10px; margin-top:10px; }
+  .btn-row .btn{ margin-top:0; }
+
+  /* loading screen */
+  .loading-wrap{ text-align:center; padding:10px 0 4px; }
+  .ball{
+    font-size:52px;
+    display:inline-block;
+    animation: bounce 1s infinite ease-in-out;
+  }
+  @keyframes bounce{
+    0%,100%{ transform:translateY(0) rotate(0deg); }
+    50%{ transform:translateY(-22px) rotate(180deg); }
+  }
+  .loading-msg{
+    font-weight:800;
+    font-size:16px;
+    margin:14px 0 4px;
+    min-height:22px;
+  }
+  .loading-sub{ font-size:13px; color:#8b8fa3; margin-bottom:20px; }
+  .ad-slot{
+    width:100%;
+    max-width:300px;
+    height:250px;
+    margin:0 auto;
+    border-radius:14px;
+    border:2px dashed #ececf4;
+    background:#fafafd;
+    display:flex; align-items:center; justify-content:center;
+    color:#b7bacb; font-size:13px; font-weight:700;
+  }
+
+  /* result screen */
+  .result-img-wrap{ position:relative; text-align:center; }
+  .result-img-wrap img{
+    max-width:100%;
+    border-radius:20px;
+    box-shadow:0 14px 34px rgba(0,0,0,.3);
+  }
+
+  .error-box{
+    background:#fff3f0; border:2px solid #ffd9cc; color:#b3391a;
+    border-radius:14px; padding:14px; font-size:13px; font-weight:600; line-height:1.5;
+    margin-bottom:14px;
+  }
+
+  /* settings */
+  .settings-btn{
+    position:absolute; top:14px; right:14px;
+    background:rgba(255,255,255,.15);
+    border:none; color:#fff; font-size:18px;
+    width:36px;height:36px;border-radius:50%;
+    cursor:pointer; z-index:2;
+  }
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(10,10,20,.6);
+    align-items:center; justify-content:center; z-index:50; padding:20px;
+  }
+  .modal-overlay.show{ display:flex; }
+  .modal{
+    background:#fff; border-radius:20px; padding:22px; max-width:400px; width:100%;
+  }
+  .modal h3{ margin:0 0 8px; font-size:18px; font-weight:900; }
+  .modal p{ font-size:13px; color:#666a80; line-height:1.5; margin:0 0 14px; }
+  .modal input[type=text]{
+    width:100%; padding:12px 14px; border-radius:12px; border:2px solid #ececf4;
+    font-size:14px; margin-bottom:12px;
+  }
+  .modal a{ color:var(--sky-blue); font-weight:700; }
+  .key-status{
+    font-size:12px; font-weight:700; margin-bottom:14px;
+    padding:8px 10px; border-radius:10px;
+  }
+  .key-status.ok{ background:#e9fbf1; color:#0a8a4a; }
+  .key-status.missing{ background:#fff3f0; color:#b3391a; }
+
+  .footnote{
+    text-align:center; color:rgba(255,255,255,.65); font-size:11px; margin-top:16px; line-height:1.6;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-confetti" id="bgConfetti"></div>
+
+<div class="app">
+  <div class="brand">
+    <div class="title">🏟️ Put Me in the Crowd!</div>
+    <div class="subtitle">FIFA World Cup 2026 Fan Photo Generator</div>
+  </div>
+
+  <div class="card">
+    <!-- <button class="settings-btn" id="settingsBtn" title="API key settings" style="position:absolute;">⚙️</button> -->
+
+    <div class="steps" id="steps">
+      <div class="dot" data-step="0"></div>
+      <div class="dot" data-step="1"></div>
+      <div class="dot" data-step="2"></div>
+      <div class="dot" data-step="3"></div>
+    </div>
+
+    <!-- SCREEN 0: UPLOAD -->
+    <section class="screen" id="screen-upload">
+      <h2 class="step-title">Step 1 — Your Photo</h2>
+      <p class="step-sub">Upload a clear selfie. We'll drop you right into the stands.</p>
+
+      <div class="dropzone" id="dropzone">
+        <span class="emoji">📸</span>
+        <div class="cta-text">Tap to upload a selfie</div>
+        <div class="hint">or drag & drop a photo here</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" />
+
+      <div class="preview-wrap" id="previewWrap">
+        <img id="previewImg" alt="Your uploaded photo" />
+        <br/>
+        <button class="swap-photo" id="swapPhoto">Choose a different photo</button>
+      </div>
+
+      <button class="btn btn-primary" id="toStep2" style="margin-top:20px;" disabled>Next: Pick Your Fan Look →</button>
+    </section>
+
+    <!-- SCREEN 1: PICKERS -->
+    <section class="screen" id="screen-pick">
+      <h2 class="step-title">Step 2 — Pick Your Fan Look</h2>
+      <p class="step-sub">Four quick choices build your crowd photo.</p>
+
+      <div class="field">
+        <label for="countrySelect">Who are you cheering for?</label>
+        <select id="countrySelect"></select>
+      </div>
+      <div class="field">
+        <label for="expressionSelect">Facial expression</label>
+        <select id="expressionSelect"></select>
+      </div>
+      <div class="field">
+        <label for="poseSelect">Body language / pose</label>
+        <select id="poseSelect"></select>
+      </div>
+      <div class="field">
+        <label for="stadiumSelect">Stadium</label>
+        <select id="stadiumSelect"></select>
+      </div>
+
+      <div class="mini-preview">
+        <img id="miniPreviewImg" alt="" />
+        <div class="txt">Ready to place <b>you</b> in the crowd at the <b id="miniStadiumName">stadium</b>, repping <b id="miniCountryName">your team</b>.</div>
+      </div>
+
+      <button class="btn btn-primary" id="toGenerate" style="margin-top:18px;">Generate My Crowd Photo 🎉</button>
+      <button class="btn btn-secondary" id="backToUpload">← Back</button>
+    </section>
+
+    <!-- SCREEN 2: LOADING -->
+    <section class="screen" id="screen-loading">
+      <div class="loading-wrap">
+        <span class="ball">⚽</span>
+        <div class="loading-msg" id="loadingMsg">Heading to the stadium...</div>
+        <div class="loading-sub">This usually takes a few seconds.</div>
+        <div class="ad-slot" id="adSlot">Ad space (300×250)</div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: RESULT -->
+    <section class="screen" id="screen-result">
+      <h2 class="step-title">You're in the crowd! 🎉</h2>
+      <p class="step-sub">Save it, share it, or generate a new one.</p>
+
+      <div id="errorBox" class="error-box" style="display:none;"></div>
+
+      <div class="result-img-wrap">
+        <img id="resultImg" alt="Generated crowd photo" />
+      </div>
+
+      <div class="btn-row" style="margin-top:16px;">
+        <button class="btn btn-primary" id="downloadBtn">⬇ Download</button>
+        <button class="btn btn-secondary" id="tryAgainBtn">🔁 Try Again</button>
+      </div>
+      <button class="btn btn-secondary" id="startOverBtn">Start Over with a New Photo</button>
+    </section>
+
+  </div>
+
+  <div class="footnote">Photos aren't stored anywhere — everything happens right in your browser.</div>
+</div>
+
+<!-- SETTINGS MODAL (disabled) -->
+<!--
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h3>🔑 Gemini API Key</h3>
+    <div class="key-status missing" id="keyStatus">No key saved yet — generation won't work until you add one.</div>
+    <p>
+      This app calls Google's Gemini image model ("Nano Banana") directly from your browser.
+      Grab a free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>,
+      paste it below, and it's saved only in this browser (never sent anywhere except to Google's API).
+    </p>
+    <input type="text" id="apiKeyInput" placeholder="Paste your Gemini API key here" autocomplete="off" />
+    <div class="btn-row">
+      <button class="btn btn-primary" id="saveKeyBtn">Save Key</button>
+      <button class="btn btn-secondary" id="closeSettingsBtn">Close</button>
+    </div>
+  </div>
+</div>
+-->
+
+<script>
+/* ======================================================================
+   CONFIG — SERVER API
+   ----------------------------------------------------------------------
+   This app uses the backend /api/generate endpoint which automatically
+   uses the injected GEMINI_API_KEY from AI Studio.
+   ====================================================================== */
+
+
+/* ======================================================================
+   DATA — the four pickers, matching worldcup-crowd-app-plan.md
+   ====================================================================== */
+const COUNTRIES = [
+  { label: "USA", snippet: "USA" },
+  { label: "Mexico", snippet: "Mexico" },
+  { label: "Canada", snippet: "Canada" },
+  { label: "Brazil", snippet: "Brazil" },
+  { label: "Argentina", snippet: "Argentina" },
+  { label: "England", snippet: "England" },
+  { label: "France", snippet: "France" },
+  { label: "Germany", snippet: "Germany" },
+  { label: "Spain", snippet: "Spain" },
+  { label: "Portugal", snippet: "Portugal" },
+  { label: "Italy", snippet: "Italy" },
+  { label: "Japan", snippet: "Japan" },
+  { label: "Netherlands", snippet: "Netherlands" },
+  { label: "Neutral fan / no team", snippet: "a neutral fan in plain colorful supporter gear" },
+];
+
+const EXPRESSIONS = [
+  { label: "Ecstatic / cheering", snippet: "mouth open mid-cheer, eyes bright with excitement" },
+  { label: "Nervous / tense", snippet: "tense, biting lip, anxious eyes fixed on the action" },
+  { label: "Shocked", snippet: "jaw dropped, wide-eyed in disbelief" },
+  { label: "Joyful tears", snippet: "overjoyed with happy tears, huge smile" },
+  { label: "Confident smirk", snippet: "relaxed confident smirk" },
+  { label: "Screaming with excitement", snippet: "screaming with excitement, full energy" },
+];
+
+const POSES = [
+  { label: "Arms raised in victory", snippet: "both arms raised overhead in celebration" },
+  { label: "Mid-jump celebrating", snippet: "caught mid-jump, celebrating" },
+  { label: "Hands on head in disbelief", snippet: "hands clutching their head in disbelief" },
+  { label: "Waving a flag overhead", snippet: "waving a flag above their head" },
+  { label: "Fist pump", snippet: "throwing a strong fist pump" },
+  { label: "Calm, arms crossed", snippet: "standing calmly with arms crossed" },
+  { label: "Singing a chant", snippet: "mid-song, singing a supporters' chant" },
+];
+
+const STADIUMS = [
+  { label: "MetLife Stadium (NY/NJ)", snippet: "a massive modern open-air stadium at dusk" },
+  { label: "AT&T Stadium (Dallas)", snippet: "an enormous indoor stadium with a giant hanging video board and retractable roof" },
+  { label: "Mercedes-Benz Stadium (Atlanta)", snippet: "a futuristic stadium with a distinctive pinwheel-style retractable roof" },
+  { label: "SoFi Stadium (Los Angeles)", snippet: "an ultra-modern stadium with a sweeping translucent canopy roof" },
+  { label: "Estadio Azteca (Mexico City)", snippet: "a historic high-altitude bowl stadium packed to the rafters" },
+  { label: "Lumen Field (Seattle)", snippet: "a loud open-air stadium with a steel canopy and an evergreen city skyline" },
+];
+
+const LOADING_MESSAGES = [
+  "Heading to the stadium...",
+  "Finding you a seat in the stands...",
+  "Painting your face in team colors...",
+  "Warming up the crowd noise...",
+  "Almost at kickoff...",
+];
+
+/* ======================================================================
+   STATE
+   ====================================================================== */
+let uploadedFile = null;
+let uploadedBase64 = null;
+let currentStep = 0;
+const MIN_LOADING_MS = 2500;
+
+/* ======================================================================
+   INIT
+   ====================================================================== */
+function populateSelect(selectEl, items) {
+  selectEl.innerHTML = items.map((item, i) => `<option value="${i}">${item.label}</option>`).join("");
+}
+
+/* ======================================================================
+   STEP NAVIGATION
+   ====================================================================== */
+const screens = ["screen-upload", "screen-pick", "screen-loading", "screen-result"];
+
+function goToStep(step) {
+  currentStep = step;
+  screens.forEach((id, i) => {
+    document.getElementById(id).classList.toggle("active", i === step);
+  });
+  document.querySelectorAll("#steps .dot").forEach((dot, i) => {
+    dot.classList.toggle("active", i === step);
+    dot.classList.toggle("done", i < step);
+  });
+  if (step === 1) updateMiniPreview();
+}
+
+/* ======================================================================
+   UPLOAD SCREEN
+   ====================================================================== */
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("fileInput");
+const previewWrap = document.getElementById("previewWrap");
+const previewImg = document.getElementById("previewImg");
+const toStep2Btn = document.getElementById("toStep2");
+
+dropzone.addEventListener("click", () => fileInput.click());
+document.getElementById("swapPhoto").addEventListener("click", () => fileInput.click());
+
+["dragover", "dragenter"].forEach(evt =>
+  dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add("dragover"); })
+);
+["dragleave", "drop"].forEach(evt =>
+  dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove("dragover"); })
+);
+dropzone.addEventListener("drop", e => {
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+fileInput.addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (file) handleFile(file);
+});
+
+function handleFile(file) {
+  if (!file.type.startsWith("image/")) {
+    alert("Please choose an image file.");
+    return;
+  }
+  uploadedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    uploadedBase64 = dataUrl.split(",")[1];
+    previewImg.src = dataUrl;
+    document.getElementById("miniPreviewImg").src = dataUrl;
+    previewWrap.classList.add("show");
+    toStep2Btn.disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+toStep2Btn.addEventListener("click", () => goToStep(1));
+
+/* ======================================================================
+   PICKER SCREEN
+   ====================================================================== */
+document.getElementById("backToUpload").addEventListener("click", () => goToStep(0));
+
+function updateMiniPreview() {
+  const country = COUNTRIES[document.getElementById("countrySelect").value];
+  const stadium = STADIUMS[document.getElementById("stadiumSelect").value];
+  document.getElementById("miniCountryName").textContent = country.label;
+  document.getElementById("miniStadiumName").textContent = stadium.label;
+}
+["countrySelect", "stadiumSelect"].forEach(id =>
+  document.getElementById(id).addEventListener("change", updateMiniPreview)
+);
+
+document.getElementById("toGenerate").addEventListener("click", () => {
+  goToStep(2);
+  runGeneration();
+});
+
+/* ======================================================================
+   PROMPT ASSEMBLY — mirrors starter-prompt-template.md
+   ====================================================================== */
+function buildPrompt() {
+  const country = COUNTRIES[document.getElementById("countrySelect").value].snippet;
+  const expression = EXPRESSIONS[document.getElementById("expressionSelect").value].snippet;
+  const pose = POSES[document.getElementById("poseSelect").value].snippet;
+  const stadium = STADIUMS[document.getElementById("stadiumSelect").value].snippet;
+
+  return `Using the person in the uploaded photo, generate a realistic photo of THAT SAME PERSON
+as a fan in the packed crowd at a FIFA World Cup match.
+
+IDENTITY (most important): Keep their face, skin tone, hair, and overall likeness exactly
+the same so they are clearly recognizable. Do not beautify, age, or change their features.
+
+WHAT THEY'RE WEARING / SUPPORTING: A fan supporting ${country} — show team colors via a
+jersey or scarf, and a small flag or face paint in those colors. No official logos or brand marks.
+
+FACIAL EXPRESSION: ${expression}.
+
+POSE / BODY LANGUAGE: ${pose}.
+
+SETTING: In the stands surrounded by other cheering fans at ${stadium}. Stadium
+lights and a sliver of the pitch visible in the background.
+
+STYLE: Looks like a real candid phone-camera photo taken in the crowd — natural lighting,
+slight motion energy, the person centered as the clear subject. Photorealistic, not a poster
+or illustration.`;
+}
+
+/* ======================================================================
+   LOADING SCREEN + AD SLOT
+   ====================================================================== */
+let loadingMsgInterval = null;
+
+function startLoadingAnimation() {
+  const msgEl = document.getElementById("loadingMsg");
+  let i = 0;
+  msgEl.textContent = LOADING_MESSAGES[0];
+  loadingMsgInterval = setInterval(() => {
+    i = (i + 1) % LOADING_MESSAGES.length;
+    msgEl.textContent = LOADING_MESSAGES[i];
+  }, 1400);
+}
+function stopLoadingAnimation() {
+  clearInterval(loadingMsgInterval);
+}
+
+/* ======================================================================
+   GENERATION — calls the backend server
+   ====================================================================== */
+async function runGeneration() {
+  startLoadingAnimation();
+  const startTime = Date.now();
+
+  let result;
+  try {
+    result = await callBackendGenerate();
+  } catch (err) {
+    result = { error: err };
+  }
+
+  const elapsed = Date.now() - startTime;
+  const remaining = Math.max(0, MIN_LOADING_MS - elapsed);
+  setTimeout(() => {
+    stopLoadingAnimation();
+    showResult(result);
+  }, remaining);
+}
+
+async function callBackendGenerate() {
+  const prompt = buildPrompt();
+  const mimeType = uploadedFile && uploadedFile.type ? uploadedFile.type : "image/jpeg";
+  const imageBase64DataUrl = `data:${mimeType};base64,${uploadedBase64}`;
+
+  const resp = await fetch("/api/generate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      image: imageBase64DataUrl,
+      prompt: prompt
+    })
+  });
+
+  const json = await resp.json();
+
+  if (!resp.ok || !json.success) {
+    throw new Error(json.error || `Request failed (${resp.status})`);
+  }
+
+  return { imageDataUrl: json.imageUrl };
+}
+
+/* ======================================================================
+   RESULT SCREEN
+   ====================================================================== */
+function showResult(result) {
+  const errorBox = document.getElementById("errorBox");
+  const resultImg = document.getElementById("resultImg");
+
+  if (result.error) {
+    let msg = result.error.message || String(result.error);
+    errorBox.style.display = "block";
+    errorBox.textContent = "⚠️ " + msg;
+    resultImg.style.display = "none";
+  } else {
+    errorBox.style.display = "none";
+    resultImg.style.display = "block";
+    resultImg.src = result.imageDataUrl;
+    burstConfetti();
+  }
+
+  goToStep(3);
+}
+
+document.getElementById("downloadBtn").addEventListener("click", () => {
+  const resultImg = document.getElementById("resultImg");
+  if (!resultImg.src) return;
+  const a = document.createElement("a");
+  a.href = resultImg.src;
+  a.download = "put-me-in-the-crowd.png";
+  a.click();
+});
+
+document.getElementById("tryAgainBtn").addEventListener("click", () => {
+  goToStep(1);
+});
+
+document.getElementById("startOverBtn").addEventListener("click", () => {
+  uploadedFile = null;
+  uploadedBase64 = null;
+  previewWrap.classList.remove("show");
+  toStep2Btn.disabled = true;
+  fileInput.value = "";
+  goToStep(0);
+});
+
+/* ======================================================================
+   SETTINGS MODAL (Disabled)
+   ====================================================================== */
+/*
+const settingsModal = document.getElementById("settingsModal");
+document.getElementById("settingsBtn").addEventListener("click", () => {
+  document.getElementById("apiKeyInput").value = localStorage.getItem(API_KEY_STORAGE_KEY) || "";
+  settingsModal.classList.add("show");
+});
+document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+  settingsModal.classList.remove("show");
+});
+document.getElementById("saveKeyBtn").addEventListener("click", () => {
+  const val = document.getElementById("apiKeyInput").value.trim();
+  if (val) {
+    localStorage.setItem(API_KEY_STORAGE_KEY, val);
+  } else {
+    localStorage.removeItem(API_KEY_STORAGE_KEY);
+  }
+  refreshKeyStatus();
+  settingsModal.classList.remove("show");
+});
+
+function refreshKeyStatus() {
+  const el = document.getElementById("keyStatus");
+  const hasKey = !!localStorage.getItem(API_KEY_STORAGE_KEY);
+  el.textContent = hasKey ? "✅ Key saved in this browser. You're good to go." : "No key saved yet — generation won't work until you add one.";
+  el.className = "key-status " + (hasKey ? "ok" : "missing");
+}
+*/
+
+/* ======================================================================
+   DECORATIVE CONFETTI (background drift + result burst)
+   ====================================================================== */
+function spawnBackgroundConfetti() {
+  const colors = ["#ffd23f", "#ff3f8e", "#2fb6ff", "#0ea86c", "#ffffff"];
+  const container = document.getElementById("bgConfetti");
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement("span");
+    const size = 5 + Math.random() * 6;
+    s.style.width = size + "px";
+    s.style.height = size * 1.6 + "px";
+    s.style.left = Math.random() * 100 + "%";
+    s.style.background = colors[i % colors.length];
+    s.style.animationDuration = (8 + Math.random() * 10) + "s";
+    s.style.animationDelay = (Math.random() * 10) + "s";
+    container.appendChild(s);
+  }
+}
+
+function burstConfetti() {
+  const colors = ["#ffd23f", "#ff3f8e", "#2fb6ff", "#0ea86c"];
+  const container = document.getElementById("bgConfetti");
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement("span");
+    const size = 6 + Math.random() * 6;
+    s.style.width = size + "px";
+    s.style.height = size * 1.6 + "px";
+    s.style.left = Math.random() * 100 + "%";
+    s.style.top = "-20px";
+    s.style.background = colors[i % colors.length];
+    s.style.animationDuration = (2.5 + Math.random() * 1.5) + "s";
+    s.style.animationDelay = (Math.random() * 0.4) + "s";
+    container.appendChild(s);
+    setTimeout(() => s.remove(), 5000);
+  }
+}
+
+/* ======================================================================
+   RUN INIT — must come last, after every function/const above is defined
+   ====================================================================== */
+populateSelect(document.getElementById("countrySelect"), COUNTRIES);
+populateSelect(document.getElementById("expressionSelect"), EXPRESSIONS);
+populateSelect(document.getElementById("poseSelect"), POSES);
+populateSelect(document.getElementById("stadiumSelect"), STADIUMS);
+
+spawnBackgroundConfetti();
+goToStep(0);
+// refreshKeyStatus();
+</script>
+</body>
+</html>

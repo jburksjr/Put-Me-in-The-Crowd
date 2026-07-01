@@ -1,0 +1,6 @@
+{
+  "name": "Put Me in the Crowd",
+  "description": "World Cup 2026 fan generator. Upload a photo, pick your team, and generate a photorealistic image of yourself in the stadium.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
